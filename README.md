@@ -17,6 +17,10 @@
 9. 电影解说
 10. 明星剧场
 
+`央视频道` 仅保留 CCTV 系列，CETV、CGTN 不输出。
+`卫视频道` 中 4K/8K 频道排在最前面。
+所有分组都会过滤国外频道；`港澳台` 仅保留港澳台本地频道。
+
 同一频道有多条线路时会保留多条，并按线路编号：
 
 - 普通频道：`CCTV-1 综合 (线路1)`、`CCTV-1 综合 (线路2)`
@@ -34,8 +38,8 @@ python3 scripts/build_live.py
 # 探测每个直播流是否可访问（耗时较长）
 python3 scripts/build_live.py --probe
 
-# 每个频道最多保留 6 条线路
-python3 scripts/build_live.py --max-lines 6
+# 每个频道最多保留 10 条线路（默认不限制）
+python3 scripts/build_live.py --max-lines 10
 
 # 输出到其他文件
 python3 scripts/build_live.py --output /tmp/live.m3u

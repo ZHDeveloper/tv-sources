@@ -14,17 +14,46 @@ class ClassificationTests(unittest.TestCase):
         cases = [
             ("CCTV1", "央视", "央视频道", "CCTV-1 综合"),
             ("CCTV-1 综合HD", "央视", "央视频道", "CCTV-1 综合"),
+            ("CCTV-1 综合 港澳版", "央视", "央视频道", "CCTV-1 综合"),
+            ("CCTV-17 农村农业", "央视", "央视频道", "CCTV-17 农业农村"),
+            ("CCTV-17 农业农村 农村农业", "央视", "央视频道", "CCTV-17 农业农村"),
             ("CCTV 5+ 体育赛事「Relay」", "中國Relay", "央视频道", "CCTV-5+ 体育赛事"),
             ("CCTV-4K", "4K专区", "央视频道", "CCTV-4K 超高清"),
             ("CCTV-4 欧洲", "央视", "央视频道", "CCTV-4 欧洲"),
             ("CCTV风云足球", "央视频道", "央视频道", "CCTV 风云足球"),
-            ("CETV-01", "科教频道", "央视频道", "CETV-1 综合教育"),
-            ("CGTN法语", "CGTN", "央视频道", "CGTN 法语"),
         ]
         for name, group, category, canonical in cases:
             with self.subTest(name=name):
                 self.assertEqual(bl.classify(name, group), category)
                 self.assertEqual(bl.canonical_name(name, category), canonical)
+
+    def test_cetv_cgtn_excluded(self):
+        cases = [
+            ("CETV-01", "科教频道"),
+            ("CETV-1 综合教育", "央视"),
+            ("CGTN法语", "CGTN"),
+            ("CGTN", "央视"),
+        ]
+        for name, group in cases:
+            with self.subTest(name=name):
+                self.assertIsNone(bl.classify(name, group))
+
+    def test_foreign_channels_excluded(self):
+        cases = [
+            ("Disney International", "少儿频道"),
+            ("Nick Jr. 兒童頻道", "少儿频道"),
+            ("BBC Earth", "港台频道"),
+            ("AMC电影台", "电影频道"),
+            ("DAZN 1", "体育频道"),
+            ("ムビドラTV (映画)", "电影频道"),
+        ]
+        for name, group in cases:
+            with self.subTest(name=name):
+                self.assertIsNone(bl.classify(name, group))
+        self.assertEqual(bl.classify("优漫卡通", "少儿频道"), "少儿动漫")
+        self.assertEqual(bl.classify("TVB Plus", "港台频道"), "港澳台")
+        self.assertEqual(bl.classify("CATCHPLAY电影台", "电影频道"), "电影轮播")
+        self.assertEqual(bl.classify("YBTV-1", "地方频道"), "地方频道")
 
     def test_requested_groups(self):
         cases = [
@@ -124,6 +153,16 @@ class RenderTests(unittest.TestCase):
                 "电影解说",
                 "明星剧场",
             ],
+        )
+
+    def test_satellite_4k_first(self):
+        ordered = bl.order_channels(
+            "卫视频道",
+            ["湖南卫视", "北京卫视 4K", "东方卫视", "江苏卫视 4K"],
+        )
+        self.assertEqual(
+            ordered,
+            ["北京卫视 4K", "江苏卫视 4K", "东方卫视", "湖南卫视"],
         )
 
 

@@ -363,6 +363,202 @@ def is_noise_name(value: str) -> bool:
     return False
 
 
+# Known overseas broadcasters / brands.  Localised Chinese names are included
+# where the brand itself is foreign (e.g. 尼克儿童, CN卡通).
+FOREIGN_CHANNEL_KEYWORDS = [
+    "disney",
+    "迪士尼",
+    "迪斯尼",
+    "nick",
+    "nickelodeon",
+    "nicktoons",
+    "pbs",
+    "cn 卡通",
+    "cn卡通",
+    "cartoon network",
+    "dreamworks",
+    "梦工厂",
+    "夢工廠",
+    "lego",
+    "乐高",
+    "樂高",
+    "banijay",
+    "mr bean",
+    "mr. bean",
+    "teletubbies",
+    "天线宝宝",
+    "天線寶寶",
+    "baby tv",
+    "babytv",
+    "zoo moo",
+    "toongoggles",
+    "tvo",
+    "kika",
+    "minika",
+    "trt",
+    "persiana",
+    "sat 7",
+    "taha",
+    "xtrema",
+    "kartoon",
+    "moonbug",
+    "groovia",
+    "kidsflix",
+    "funbox",
+    "camp spoopy",
+    "skwad",
+    "ryzhiy",
+    "unique tv",
+    "zb cartoon",
+    "super kids",
+    "bbc",
+    "cnn",
+    "nhk",
+    "dw",
+    "france 24",
+    "france24",
+    "bloomberg",
+    "cnbc",
+    "tv5monde",
+    "abc australia",
+    "daystar",
+    "al jazeera",
+    "sky",
+    "dazn",
+    "bein",
+    "espn",
+    "fox sports",
+    "nbc sports",
+    "cbs sports",
+    "tnt sports",
+    "sony sports",
+    "star sports",
+    "eleven",
+    "trace sport",
+    "fight network",
+    "tennis channel",
+    "pga",
+    "nhl",
+    "nfl",
+    "mlb",
+    "ufc",
+    "wwe",
+    "fifa",
+    "red bull",
+    "stadium",
+    "sportsgrid",
+    "goal tv",
+    "cricket",
+    "oman sports",
+    "turkmenistan",
+    "arryadia",
+    "rmtv",
+    "mtrspt",
+    "bek tv",
+    "africa 24",
+    "sportitalia",
+    "prima sport",
+    "setanta",
+    "viju",
+    "win+",
+    "swerva",
+    "more then sports",
+    "horse & country",
+    "30a golf",
+    "30a tv",
+    "mtv",
+    "hbo",
+    "cinemax",
+    "amc",
+    "showtime",
+    "starz",
+    "universal",
+    "paramount",
+    "sony max",
+    "star maa",
+    "colors cineplex",
+    "b4u",
+    "bollywood",
+    "pitaara",
+    "rodnoe kino",
+    "moviesphere",
+    "my time movie",
+    "my cinema europe",
+    "cinema world",
+    "cinemaworld",
+    "wedotv",
+    "outersphere",
+    "cine romantico",
+    "hallmark",
+    "studio",
+    "htvc",
+    "sl 1",
+    "my cinema",
+    "astro",
+    "kmtv",
+    "arirang",
+    "tvn",
+    "mezzo",
+    "trace urban",
+    "rock action",
+    "rock extreme",
+    "rock entertainment",
+    "love nature",
+    "global trekker",
+    "kix",
+    "thrill",
+    "docsville",
+    "pulse documentaries",
+    "outtv",
+    "classica",
+    "luxe tv",
+    "pet club",
+    "concerto",
+    "inultra",
+    "ebs",
+]
+
+
+def _keyword_matches(value: str, keyword: str) -> bool:
+    if all(ord(char) < 128 for char in keyword):
+        return re.search(
+            r"(?<![a-z0-9])" + re.escape(keyword) + r"(?![a-z0-9])", value
+        ) is not None
+    return keyword in value
+
+
+def is_foreign_channel(name: str, group: str) -> bool:
+    """Return True for overseas channels that should not be output."""
+    value = simplified(name).lower()
+    if any(_keyword_matches(value, keyword) for keyword in FOREIGN_CHANNEL_KEYWORDS):
+        return True
+    # Non-CJK scripts (Japanese kana, Hangul, Cyrillic, Arabic, Thai) indicate
+    # an overseas feed even when the channel name also contains a few hanzi.
+    if re.search(r"[\u3040-\u30ff\uac00-\ud7af\u0400-\u04ff\u0600-\u06ff\u0e00-\u0e7f]", value):
+        return True
+    # Chinese names are treated as domestic unless a foreign brand matched above.
+    if any("\u4e00" <= char <= "\u9fff" for char in value):
+        return False
+    # Latin-only names from Hong Kong / Macau / Taiwan and domestic channels.
+    domestic_prefixes = [
+        "cctv",
+        "tvb",
+        "tvbs",
+        "rthk",
+        "rhk",
+        "viutv",
+        "viu",
+        "hoy",
+        "mytv",
+        "now",
+    ]
+    if group == "港澳台":
+        domestic_prefixes += ["momo", "mnews", "titv", "ch5", "ch8", "chu", "j2", "super"]
+    if group == "地方频道":
+        domestic_prefixes += ["ybtv"]
+    return not any(value.startswith(prefix) for prefix in domestic_prefixes)
+
+
 # ---------------------------------------------------------------------------
 # Channel-name canonicalisation
 # ---------------------------------------------------------------------------
@@ -462,6 +658,8 @@ def canonical_cctv(name: str) -> str | None:
     number, plus, rest = m.group(1), bool(m.group(2)), m.group(3)
     rest = re.sub(r"^(高清|HD|超清|蓝光)+", "", rest)
     rest = re.sub(r"(高清|HD|超清|蓝光|测试)+$", "", rest)
+    # 港澳版/香港版/澳门版 feeds are the same channel with another line.
+    rest = re.sub(r"(港澳版?|香港版|澳门版)$", "", rest)
 
     if number in ("4",) and rest.upper().startswith("K"):
         return "CCTV-4K 超高清"
@@ -484,6 +682,9 @@ def canonical_cctv(name: str) -> str | None:
     # If the rest is just the standard descriptor, keep the standard name.
     standard_desc = base.split(" ", 1)[1] if " " in base else ""
     if rest == standard_desc:
+        return base
+    # CCTV-17 sometimes appears as "农村农业" or repeats both spellings.
+    if number == "17" and rest in {"农村农业", "农业农村农村农业"}:
         return base
     if rest in {"综合", "财经", "综艺", "中文国际", "体育", "电影", "国防军事", "电视剧",
                 "纪录", "科教", "戏曲", "社会与法", "新闻", "少儿", "音乐", "奥林匹克",
@@ -1448,7 +1649,7 @@ REGION_GROUP_KEYWORDS = ["港澳台", "港台", "香港频道", "香港頻道", 
 
 def is_cctv_name(name: str) -> bool:
     key = match_key(name).upper()
-    return key.startswith("CCTV") or key.startswith("CETV") or key.startswith("CGTN") or "中国教育" in key
+    return key.startswith("CCTV")
 
 
 def is_region_name(name: str) -> bool:
@@ -1556,6 +1757,11 @@ def classify(name: str, group: str) -> str | None:
     key_name = match_key(raw_name)
     key_group = match_key(group)
     if not key_name:
+        return None
+    if is_foreign_channel(raw_name, group):
+        return None
+    # CETV / CGTN are intentionally excluded from the output.
+    if key_name.startswith("CETV") or key_name.startswith("CGTN") or "中国教育" in key_name:
         return None
     if any(word in key_group for word in ["咪视界", "咪視界", "百视通", "至臻视界"]):
         return None
@@ -2039,7 +2245,7 @@ def collect_channels(entries: Iterable[Entry], max_lines: int) -> "OrderedDict[s
         if not url or url in seen_urls:
             continue
         bucket = grouped[category].setdefault(name, [])
-        if len(bucket) >= max_lines:
+        if max_lines > 0 and len(bucket) >= max_lines:
             continue
         seen_urls.add(url)
         bucket.append(entry)
@@ -2080,12 +2286,14 @@ def cctv_sort_key(name: str) -> tuple:
 
 
 def satellite_sort_key(name: str) -> tuple:
+    uhd = bool(re.search(r"(?:^|\s)(?:4K|8K)(?:\s|$)", name, flags=re.IGNORECASE))
+    quality_rank = 0 if uhd else 1
     for index, base in enumerate(SATELLITE_ORDER):
         if name == base:
-            return (0, index, 0, name)
+            return (quality_rank, index, 0, name)
         if name.startswith(base + " "):
-            return (0, index, 1, name)
-    return (1, 0, 0, name)
+            return (quality_rank, index, 1, name)
+    return (quality_rank, len(SATELLITE_ORDER), 0, name)
 
 
 def order_channels(category: str, names: Iterable[str]) -> list[str]:
@@ -2208,7 +2416,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--root", default=".", help="repository root (default: current directory)")
     parser.add_argument("--input", default="live/upstream.json", help="upstream JSON path")
     parser.add_argument("--output", default="live/live.m3u", help="output M3U path")
-    parser.add_argument("--max-lines", type=int, default=6, help="maximum streams kept per channel")
+    parser.add_argument("--max-lines", type=int, default=0, help="maximum streams kept per channel (0 = unlimited)")
     parser.add_argument("--source-workers", type=int, default=8, help="parallel source downloads")
     parser.add_argument("--probe", action="store_true", help="probe every stream and drop dead URLs")
     parser.add_argument("--probe-workers", type=int, default=64, help="parallel stream probes")
