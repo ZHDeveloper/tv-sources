@@ -7813,7 +7813,9 @@ http://59.39.89.130:60901/tsfile/live/0125_29.m3u8?key=txiptv&playlive=1&authid=
 http://113.25.252.226:9901/tsfile/live/1002_1.m3u8?key=txiptv&playlive=1&authid=0
 #EXTINF:-1 tvg-id="天映" tvg-name="天映" tvg-logo="https://gitee.com/mytv-android/myTVlogo/raw/main/img/天映.png" group-title="电影轮播",天映
 http://120.198.95.220:9901/tsfile/live/1043_1.m3u8?key=txiptv&playlive=1&down=1
-#EXTINF:-1 tvg-id="轰轰仔 - 轰轰:每天下午2点不见不散" tvg-name="轰轰仔 - 轰轰:每天下午2点不见不散" tvg-logo="https://rpic.douyucdn.cn/asrpic/261201/6925114_src_2212.avif/dy1" group-title="电影轮播",轰轰仔 - 轰轰:每天下午2点不见不散
+#EXTINF:-1 tvg-id="芳华009 - 快手直播" tvg-name="芳华009 - 快手直播" tvg-logo="https://p22.a.yximgs.com/uhead/AB/2026/11/07/19/BMjAyNjExMDcxOTQ4NTBfNTg3OTcwNjI1MV8xX2hkMjgwXzU3MA==_s.jpg" group-title="电影轮播",芳华009 - 快手直播
+https://hw-origin.pull.yximgs.com/gifshow/a-BfZ7vxu9I_ShowAvcHdL0.flv?hwTime=6b102cb5&hwSecret=9ea5eb240c27082f63161d0dc6779250&tsc=origin&oidc=watchmen&sidc=205599&no_script=1&ss=s23&tfc_buyer=0
+#EXTINF:-1 tvg-id="轰轰仔 - 轰轰:每天下午2点不见不散" tvg-name="轰轰仔 - 轰轰:每天下午2点不见不散" tvg-logo="https://rpic.douyucdn.cn/asrpic/261201/6925114_src_2232.avif/dy1" group-title="电影轮播",轰轰仔 - 轰轰:每天下午2点不见不散
 https://baheyi.pages.dev/douyu/6925114
 #EXTINF:-1 tvg-id="经典香港电影" tvg-name="经典香港电影" tvg-logo="https://epg.112114.xyz/logo/%E7%BB%8F%E5%85%B8%E9%A6%99%E6%B8%AF%E7%94%B5%E5%BD%B1.png" group-title="电影轮播",经典香港电影 (线路1)
 http://8.137.121.66:20241/625703337
