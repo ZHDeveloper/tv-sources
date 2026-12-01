@@ -1,0 +1,68 @@
+# 聚合 live/upstream.json 生成 live/live.m3u
+name: Update live.m3u
+
+on:
+  schedule:
+    # 每 6 小时更新一次
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: "可选：逐个探测直播流（耗时长，海外 Runner 可能误判国内源）"
+        required: false
+        default: false
+        type: boolean
+  push:
+    paths:
+      - "live/upstream.json"
+      - "scripts/build_live.py"
+      - "tests/test_build_live.py"
+      - ".github/workflows/update-live.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-live-m3u
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Build live/live.m3u
+        shell: bash
+        run: |
+          if [ "${{ inputs.probe }}" = "true" ]; then
+            python scripts/build_live.py --probe
+          else
+            python scripts/build_live.py
+          fi
+
+      - name: Commit generated playlist
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add live/live.m3u
+          if git diff --cached --quiet; then
+            echo "live.m3u 没有变化，跳过提交"
+          else
+            git commit -m "chore: update live.m3u"
+            git push
+          fi
